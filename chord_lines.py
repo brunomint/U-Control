@@ -286,7 +286,12 @@ def render_cifra_html_pares(content, semitones=0):
         else:
             grupos.append(processed[i])
             i += 1
-    return '\n'.join(f'<div class="par">{g}</div>' for g in grupos)
+    # Sem '\n' entre os <div class="par">: dentro de um <pre> (white-space
+    # preservado) cada quebra de linha entre os blocos virava uma LINHA EM
+    # BRANCO visível no PDF, desperdiçando espaço entre cada par cifra+letra
+    # (bug relatado com o PDF "Maravilhosa Graça", 2026-12-19). O espaço
+    # entre pares agora vem só do margin-bottom de .par no CSS.
+    return ''.join(f'<div class="par">{g}</div>' for g in grupos)
 
 
 def describe_key(chord):
@@ -353,8 +358,13 @@ def secoes_cifra(sections, semitones=0, pares=False, nota_partitura='(partitura 
                 if remaining.strip():
                     chunks.append(render(remaining, semitones))
                     textos.append(remaining)
+            # Na impressão (pares=True) os chunks já são <div class="par">:
+            # juntar com '\n\n' colocaria linhas em branco dentro do <pre>
+            # (mesmo bug das linhas em branco entre pares). Na tela do lite
+            # (pares=False) o '\n\n' é a separação desejada antes da nota.
+            sep = '' if pares else '\n\n'
             saida.append({'title': clean_title or None, 'sem_partitura': False,
-                          'html': '\n\n'.join(chunks), 'texto': '\n'.join(textos)})
+                          'html': sep.join(chunks), 'texto': '\n'.join(textos)})
             continue
 
         # Sem partitura; pode ter "[Sub-título]" dentro do texto. O primeiro
