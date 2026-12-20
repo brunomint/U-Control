@@ -311,6 +311,7 @@ a.print-btn { text-decoration: none; }
     .scroll-buttons,
     .tom-widget,
     .print-btn,
+    .font-size-widget,
     .search-song-widget,
     #yt-floating-player,
     .footer {
@@ -431,6 +432,8 @@ a.print-btn { text-decoration: none; }
         box-shadow: none !important;
         border-radius: 0;
         padding: 0;
+        /* menos espaço em volta da partitura no papel que na tela (12px) */
+        margin: 4px 0 !important;
         break-inside: avoid;
     }
 }

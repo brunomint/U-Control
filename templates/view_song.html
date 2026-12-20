@@ -684,12 +684,23 @@ window.onload = () => {
   // /view/<id>/print, main.py): WeasyPrint — motor de paginação
   // dedicado, bem mais confiável, mas não roda JavaScript, então não
   // desenha partitura VexFlow — pra música só com cifra/letra; o
-  // window.print() do navegador, com reforço de quebra de página
-  // calculada em JS (ver ajustarQuebrasDePagina abaixo), pra música que
-  // tem partitura integrada em alguma seção.
+  // window.print() do navegador pra música que tem partitura integrada
+  // em alguma seção.
+  //
+  // A paginação do caminho do navegador agora é só do próprio Chrome
+  // (via break-inside:avoid no CSS @media print: cada par cifra/letra
+  // em prepararParesDeLinha, e .section-card:has(.sheet-display) por
+  // inteiro). Antes havia um reforço em JS (ajustarQuebrasDePagina) que
+  // media as alturas e FORÇAVA quebras supondo papel A4 + margem 1.5cm
+  // fixos; quando a pessoa imprimia com outra margem/papel/escala a
+  // conta errava e isolava uma partitura numa página quase em branco
+  // (relato real da música 1094 "Deus Entre Nós", 2026-12-19). O Chrome
+  // atual pagina bem sozinho — conferido nas músicas 1094, 401 (o caso
+  // difícil "Tantos Mares", que motivou aquele reforço), 362 e 345 —
+  // então o reforço saiu, e a quebra passa a respeitar o papel/margem
+  // reais escolhidos na impressão.
   window.imprimirCifra = function() {
     if (TEM_PARTITURA) {
-      ajustarQuebrasDePagina();
       const desfazerPares = prepararParesDeLinha();
       window.print();
       desfazerPares();
@@ -743,125 +754,6 @@ window.onload = () => {
       restauracoes.push(() => { pre.innerHTML = htmlOriginal; });
     });
     return () => restauracoes.forEach(fn => fn());
-  }
-
-  // Reforço de quebra de página só pro caminho do Chrome (música com
-  // partitura, que o WeasyPrint não consegue desenhar) — break-inside:
-  // avoid sozinho não é confiável no motor de impressão do navegador
-  // (achado ao vivo, 2026-09-19: uma seção quebrava no meio mesmo com a
-  // regra reforçada várias vezes, em papel A4). Mede a altura real de
-  // cada .section-card/.sheet-display já renderizado e força quebra
-  // explícita ANTES de qualquer bloco que não caiba inteiro no que
-  // resta da página — mais determinístico que confiar no "avoid" do
-  // navegador. Limitação própria: assume papel A4 (padrão no Brasil)
-  // com a margem de 1.5cm do @page — se a pessoa imprimir com outro
-  // papel/margem, a conta erra de novo, mas ainda fica bem melhor que
-  // sem isto (que era o comportamento anterior).
-  // Ativa temporariamente as regras de @media print como se fossem
-  // regras de tela (adicionando 'screen' à lista de mídias de cada
-  // @media que menciona 'print'), pra medir a altura REAL que cada
-  // bloco vai ter impresso — várias regras só mudam padding/margin em
-  // impressão (.song-content-card perde padding:25px + margin-top:20px;
-  // .sheet-display perde padding:20px de cada lado), então medir sob o
-  // CSS de tela normal (que ainda tem esse espaçamento) inflava a altura
-  // calculada e ora deixava de forçar quebra onde era preciso, ora
-  // forçava onde não era (achado ao vivo, 2026-09-19: o cálculo dizia
-  // que a seção "INTRO" cabia junto do título, mas a impressão real do
-  // Chrome, com o padding/margin de tela ainda de pé, não cabia).
-  // Retorna uma função pra desfazer.
-  function ativarRegrasDeImpressaoTemporariamente() {
-    const alteradas = [];
-    for (const sheet of document.styleSheets) {
-      let rules;
-      try { rules = sheet.cssRules; } catch (e) { continue; }
-      if (!rules) continue;
-      for (const rule of rules) {
-        if (rule instanceof CSSMediaRule && rule.media.mediaText.includes('print')) {
-          rule.media.appendMedium('screen');
-          alteradas.push(rule);
-        }
-      }
-    }
-    return () => alteradas.forEach(rule => rule.media.deleteMedium('screen'));
-  }
-
-  function ajustarQuebrasDePagina() {
-    const A4_ALTURA_MM = 297;
-    const MARGEM_MM = 15; // @page margin: 1.5cm, os dois lados
-    const PX_POR_MM = 96 / 25.4; // 96dpi, conversão padrão do CSS
-    const alturaUtilPx = (A4_ALTURA_MM - MARGEM_MM * 2) * PX_POR_MM;
-
-    const desativarRegrasDeImpressao = ativarRegrasDeImpressaoTemporariamente();
-
-    // Quando a marcação de partitura fica no MEIO do texto de uma seção
-    // com título (ex.: seção "INTRO" cujo corpo começa com
-    // "🎼 PARTITURA_INTEGRADA_..."), o .sheet-display nasce ANINHADO
-    // dentro do .section-card, não como irmão solto. Nesse caso ele NÃO
-    // entra na lista: sua altura já está incluída na altura do
-    // .section-card pai (que também tem break-inside: avoid cobrindo
-    // ele inteiro), então contá-lo de novo aqui soma a altura em
-    // dobro e força um break-before num descendente cujo ancestral diz
-    // "não quebre dentro de mim" — essa contradição é o que fazia o
-    // Chrome empurrar a seção inteira por duas páginas quase em branco
-    // antes de finalmente encaixar ela (achado ao vivo, 2026-09-19,
-    // música "Tantos Mares/Todo Azul do Mar"). Só entra aqui o
-    // .sheet-display "solto" (quando a marcação é o TÍTULO da seção,
-    // caso em que ele não fica dentro de nenhum .section-card).
-    const blocos = Array.from(document.querySelectorAll('.section-card, .sheet-display'))
-      .filter(el => !(el.classList.contains('sheet-display') && el.closest('.section-card')));
-    blocos.forEach(el => {
-      el.style.breakBefore = '';
-      el.style.pageBreakBefore = '';
-    });
-
-    const header = document.querySelector('.song-header');
-    // Usa a posição REAL (top/bottom) de cada bloco, em vez de somar
-    // "altura + um espaçamento fixo chutado" — break-before/page-break
-    // não reflow o layout de TELA (só tem efeito na paginação de
-    // verdade, na hora de imprimir), então o gap entre um bloco e o
-    // próximo aqui é sempre o gap real renderizado, com toda margem
-    // (inclusive colapsada) já calculada pelo navegador — nenhuma conta
-    // manual de margin/padding por seletor, que é fácil de esquecer um
-    // caso e ficar sistematicamente errada (achado ao vivo, 2026-09-19:
-    // o "+30" fixo aqui não batia com o gap real entre o cabeçalho e a
-    // seção "INTRO", subestimando o quanto sobrava na primeira página).
-    let referenciaAnterior = header ? header.getBoundingClientRect().bottom : 0;
-    let posicaoNaPagina = 0;
-
-    blocos.forEach(el => {
-      const rect = el.getBoundingClientRect();
-      const gap = rect.top - referenciaAnterior;
-      const altura = rect.height;
-      referenciaAnterior = rect.bottom;
-
-      // Seção de texto puro (sem partitura aninhada) agora pode cortar
-      // livremente entre pares cifra/letra (ver prepararParesDeLinha) —
-      // só os blocos que NÃO podem ser cortados no meio (partitura, ou
-      // seção com partitura aninhada) precisam de quebra forçada aqui.
-      // Ainda soma a altura dela na conta, só pra manter a posição em
-      // dia pro próximo bloco atômico da lista.
-      const ehAtomico = el.classList.contains('sheet-display') || !!el.querySelector('.sheet-display');
-      if (!ehAtomico) {
-        posicaoNaPagina += gap + altura;
-        return;
-      }
-
-      if (altura > alturaUtilPx) {
-        // Maior que a página inteira — não tem quebra que resolva,
-        // deixa fluir naturalmente e reinicia a contagem depois dele.
-        posicaoNaPagina = altura;
-        return;
-      }
-      if (posicaoNaPagina + gap + altura > alturaUtilPx) {
-        el.style.breakBefore = 'page';
-        el.style.pageBreakBefore = 'always';
-        posicaoNaPagina = altura;
-      } else {
-        posicaoNaPagina += gap + altura;
-      }
-    });
-
-    desativarRegrasDeImpressao();
   }
 
   document.addEventListener('click', function(e) {
