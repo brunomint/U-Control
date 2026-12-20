@@ -702,12 +702,52 @@ window.onload = () => {
   window.imprimirCifra = function() {
     if (TEM_PARTITURA) {
       const desfazerPares = prepararParesDeLinha();
+      const desfazerCompacta = compactarPartiturasParaImpressao();
       window.print();
+      desfazerCompacta();
       desfazerPares();
     } else {
       window.open(`/view/${SONG_ID}/print?transpose=${transposeOffset}`, '_blank');
     }
   };
+
+  // Antes de imprimir, corta o espaço vazio que o VexFlow deixa em volta
+  // de cada partitura: encolhe o viewBox do SVG pro conteúdo real
+  // (getBBox, com uma folga PAD) e reescala a ALTURA do elemento pela
+  // proporção largura/viewBox. Esse reescalonamento é o pulo do gato —
+  // o VexFlow renderiza o SVG com viewBox largo (ex.: 579) mas o
+  // elemento sai estreito (ex.: 359px), então ao mexer só na altura do
+  // viewBox sem ajustar a altura do elemento o SVG centraliza o
+  // conteúdo e deixa uma faixa vazia em cima e embaixo (letterboxing) —
+  // justamente o vão que a gente quer tirar. Só na impressão; devolve
+  // os atributos originais depois. Retorna função pra desfazer.
+  function compactarPartiturasParaImpressao() {
+    const PAD = 4;
+    const restauracoes = [];
+    document.querySelectorAll('.sheet-display svg').forEach(svg => {
+      let bb;
+      try { bb = svg.getBBox(); } catch (e) { return; }
+      if (!bb || !bb.height) return;
+      const vbOrig = svg.getAttribute('viewBox');
+      const hOrig = svg.getAttribute('height');
+      const vb = (vbOrig || '').split(/[\s,]+/).map(Number);
+      const vbW = vb[2] || bb.width;
+      const wAttr = parseFloat(svg.getAttribute('width'))
+        || svg.getBoundingClientRect().width || vbW;
+      const scale = wAttr / vbW;
+      const novoY = Math.max(0, Math.round(bb.y - PAD));
+      const novoH = Math.round(bb.height + PAD * 2);
+      svg.setAttribute('viewBox', `0 ${novoY} ${vbW} ${novoH}`);
+      svg.setAttribute('height', String(Math.round(novoH * scale)));
+      restauracoes.push(() => {
+        if (vbOrig === null) svg.removeAttribute('viewBox');
+        else svg.setAttribute('viewBox', vbOrig);
+        if (hOrig === null) svg.removeAttribute('height');
+        else svg.setAttribute('height', hOrig);
+      });
+    });
+    return () => restauracoes.forEach(fn => fn());
+  }
 
   // Reestrutura cada <pre> de seção (letra+cifra intercalada) em
   // pequenos blocos — cada um com NO MÁXIMO uma linha de cifra + a

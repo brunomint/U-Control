@@ -428,12 +428,19 @@ a.print-btn { text-decoration: none; }
         color: #555 !important;
     }
 
+    /* Menos espaço em volta da partitura no papel que na tela
+       (.sheet-wrap na tela é 5px/20px). O corte do espaço vazio DENTRO
+       do SVG é feito em JS na hora de imprimir (ver
+       compactarPartiturasParaImpressao em view_song.html). */
+    .sheet-wrap {
+        margin: 2px 0 !important;
+    }
+
     .sheet-display {
         box-shadow: none !important;
         border-radius: 0;
         padding: 0;
-        /* menos espaço em volta da partitura no papel que na tela (12px) */
-        margin: 4px 0 !important;
+        margin: 2px 0 !important;
         break-inside: avoid;
     }
 }
