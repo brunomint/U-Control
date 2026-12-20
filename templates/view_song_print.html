@@ -48,7 +48,11 @@
     }
     .section {
         margin-bottom: 12px;
-        break-inside: auto;
+        /* Mantém cada seção inteira numa coluna só — sem partir um verso
+           entre a coluna esquerda e a direita (ficava confuso de ler,
+           relato da música 336). Uma seção mais alta que a coluna ainda
+           é partida pelo motor (avoid é só preferência), então nada some. */
+        break-inside: avoid;
     }
     /* Cada par cifra+letra (ou linha solta, quando não forma par) vira
        seu próprio bloco indivisível — o WeasyPrint pode cortar a
