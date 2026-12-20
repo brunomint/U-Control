@@ -788,9 +788,17 @@ window.onload = () => {
           i += 1;
         }
       }
+      // Tira os grupos 100% em branco — eram a linha em branco que o
+      // VexFlow/cifra deixa ENTRE uma dupla (cifra+letra) e a próxima —
+      // e no lugar usa um margin-bottom pequeno em cada bloco. Assim a
+      // cifra continua colada na letra dela (mesma dupla, sem margem no
+      // meio), mas a distância entre uma dupla e a próxima fica bem menor
+      // e controlável, em vez de uma linha inteira em branco (pedido do
+      // usuário na impressão, 2026-12-20).
       pre.innerHTML = grupos
-        .map(g => `<div style="break-inside:avoid;page-break-inside:avoid;">${g.join('\n')}</div>`)
-        .join('\n');
+        .filter(g => g.join('').replace(/<[^>]*>/g, '').trim() !== '')
+        .map(g => `<div style="break-inside:avoid;page-break-inside:avoid;margin-bottom:4px;">${g.join('\n')}</div>`)
+        .join('');
       restauracoes.push(() => { pre.innerHTML = htmlOriginal; });
     });
     return () => restauracoes.forEach(fn => fn());

@@ -443,12 +443,25 @@ a.print-btn { text-decoration: none; }
         margin: 2px 0 !important;
         break-inside: avoid;
     }
+
+    /* Tamanho da partitura no papel. O VexFlow desenha o SVG na largura da
+       TELA (tela larga => partitura enorme no papel); aqui forçamos uma
+       largura fixa em % da coluna só na impressão, pra ficar compacta e
+       igual pra todo mundo. height:auto mantém a proporção; o viewBox já
+       vem cortado pelo conteúdo (compactarPartiturasParaImpressao). */
+    .sheet-display svg {
+        width: 85% !important;
+        max-width: none !important;
+        height: auto !important;
+    }
 }
 /* Tema único: a barra de navegação também não vai pro papel. */
 @media print {
   .site-nav, .site-nav-spacer, .telao-bar, .uc-toast { display: none !important; }
-  /* Mesmo tamanho que saía antes (a largura da A4 caía na regra de celular, 11px). */
-  .content pre, .content pre * { font-size: 11px !important; line-height: 1.4 !important; }
+  /* Fonte e espaçamento da cifra/letra no papel. line-height 1.2 aproxima
+     a cifra da letra dela; a distância ENTRE as duplas é tratada em JS
+     (prepararParesDeLinha troca a linha em branco por margin-bottom). */
+  .content pre, .content pre * { font-size: 16px !important; line-height: 1.2 !important; }
   .song-content-card { display: block; }
 }
 
