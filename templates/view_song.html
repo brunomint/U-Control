@@ -700,17 +700,24 @@ window.onload = () => {
   // então o reforço saiu, e a quebra passa a respeitar o papel/margem
   // reais escolhidos na impressão.
   window.imprimirCifra = function() {
-    // Impressão nativa do navegador pra TODAS as músicas: prepararParesDeLinha
-    // dá a quebra de página limpa (cifra nunca separa da letra) tanto com
-    // quanto sem partitura. Antes, música sem partitura caía na rota
-    // WeasyPrint /view/<id>/print, que no Pi levava dezenas de segundos.
-    const desfazerPares = prepararParesDeLinha();
-    const desfazerCompacta = TEM_PARTITURA
-      ? compactarPartiturasParaImpressao()
-      : () => {};
-    window.print();
-    desfazerCompacta();
-    desfazerPares();
+    // No COMPUTADOR, música sem partitura: PDF de 2 colunas pela rota
+    // WeasyPrint (/view/<id>/print) — compacto pra papel.
+    // Partitura (WeasyPrint não renderiza VexFlow) OU celular (o PDF de 2
+    // colunas fica minúsculo e ruim de ler na tela pequena) usam a
+    // impressão nativa do navegador, em 1 coluna; prepararParesDeLinha dá
+    // a quebra de página limpa (a cifra nunca separa da letra).
+    const ehCelular = window.matchMedia('(max-width: 768px)').matches;
+    if (TEM_PARTITURA || ehCelular) {
+      const desfazerPares = prepararParesDeLinha();
+      const desfazerCompacta = TEM_PARTITURA
+        ? compactarPartiturasParaImpressao()
+        : () => {};
+      window.print();
+      desfazerCompacta();
+      desfazerPares();
+    } else {
+      window.open(`/view/${SONG_ID}/print?transpose=${transposeOffset}`, '_blank');
+    }
   };
 
   // Antes de imprimir, corta o espaço vazio que o VexFlow deixa em volta

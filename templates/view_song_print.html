@@ -12,7 +12,9 @@
        que aqui não precisa esconder nenhum chrome de UI — não tem
        nenhum, é só o conteúdo. */
     @page {
-        margin: 1cm;
+        /* margem enxuta (0.6cm) pra dar largura às 2 colunas — sem isso a
+           fonte de 16px não cabe numa coluna e as linhas longas quebram */
+        margin: 0.6cm;
     }
     body {
         margin: 0;
@@ -43,8 +45,14 @@
        colunas sem problema. */
     .song-body {
         column-count: 2;
-        column-gap: 0.8cm;
+        column-gap: 0.4cm;
         column-rule: 1px solid #ddd;
+        /* column-fill:auto (enche a 1ª coluna e passa pra 2ª) em vez do
+           balance padrão: o balanceamento de 2 colunas com break-inside:avoid
+           é caríssimo no WeasyPrint do Pi (a música 261, 17 seções, levava
+           ~42 s; com auto cai pra poucos segundos). Visual pra cifra fica
+           até melhor: lê-se a coluna 1 inteira e depois a 2. */
+        column-fill: auto;
     }
     .section {
         margin-bottom: 12px;
@@ -83,7 +91,7 @@
     }
     pre {
         font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
-        font-size: 12px;
+        font-size: 16px;
         line-height: 1.3;
         white-space: pre-wrap;
         word-break: break-word;
