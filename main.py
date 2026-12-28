@@ -164,6 +164,13 @@ def create_app(config=None):
     db.init_app(app)
     migrate.init_app(app, db, directory=paths.MIGRATIONS_DIR)
     login_manager.init_app(app)
+    # Modo espelho só-leitura (cópia na nuvem; UCONTROL_READONLY=1). Registrado
+    # ANTES do CSRF pra que o bloqueio "só leitura" (403, com mensagem) venha
+    # antes do 400 do CSRF. No Pi e no desenvolvimento a variável fica
+    # desligada e nada muda.
+    from readonly_guard import aplicar_readonly
+    aplicar_readonly(app)
+
     csrf.init_app(app)
     seguranca.init_app(app)
     i18n.init_app(app)
