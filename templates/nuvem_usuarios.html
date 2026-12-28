@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% set app_theme = true %}
+
+{% block title %}{{ _('Usuários da nuvem') }} - U-Control{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+{% include "_nav.html" %}
+<main class="uc-page">
+    <div class="uc-page-head">
+        <div>
+            <h1>{{ _('Usuários da nuvem') }}</h1>
+            <div class="uc-page-sub">{{ _('Contas que existem só nesta cópia da nuvem. Permitem entrar aqui sem ter conta no Pi.') }}</div>
+        </div>
+    </div>
+
+    <form class="uc-card" method="post" action="{{ url_for('nuvem.usuarios_criar') }}" style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-start;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="username" maxlength="150" required
+               placeholder="{{ _('Usuário') }}" autocomplete="off"
+               style="flex:1 1 10rem; padding:.6rem .8rem;">
+        <input type="password" name="password" required
+               placeholder="{{ _('Senha') }}" autocomplete="new-password"
+               style="flex:1 1 10rem; padding:.6rem .8rem;">
+        <button type="submit" class="uc-btn uc-btn-primary"><i class="fas fa-user-plus"></i> {{ _('Adicionar') }}</button>
+    </form>
+
+    {% if usuarios_nuvem %}
+    <div style="margin-top:1rem; display:flex; flex-direction:column; gap:.5rem;">
+        {% for u in usuarios_nuvem %}
+        <article class="uc-card" style="display:flex; align-items:center; gap:1rem;">
+            <div style="flex:1;"><i class="fas fa-cloud"></i> {{ u.username }}</div>
+            {% if u.id != current_user.id %}
+            <form method="post" action="{{ url_for('nuvem.usuarios_apagar', user_id=u.id) }}"
+                  onsubmit="return confirm('{{ _('Remover este usuário?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="uc-btn uc-btn-ghost uc-btn-sm" title="{{ _('Apagar') }}"><i class="fas fa-trash"></i></button>
+            </form>
+            {% else %}
+            <span class="uc-page-sub">{{ _('(você)') }}</span>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="uc-page-sub" style="margin-top:1rem;">{{ _('Nenhum usuário da nuvem ainda.') }}</p>
+    {% endif %}
+
+    {% if usuarios_pi %}
+    <h2 style="margin-top:1.5rem;">{{ _('Usuários do Pi') }}</h2>
+    <div class="uc-page-sub">{{ _('Vêm do Pi e não podem ser editados aqui.') }}</div>
+    <div style="margin-top:.5rem; display:flex; flex-wrap:wrap; gap:.4rem;">
+        {% for u in usuarios_pi %}
+        <span class="uc-card" style="padding:.3rem .7rem;"><i class="fas fa-server"></i> {{ u.username }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

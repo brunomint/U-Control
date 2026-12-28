@@ -1994,5 +1994,13 @@
   "Links da nuvem": "Cloud links",
   "Links guardados só nesta cópia da nuvem. Ficam aqui mesmo depois da sincronização com o Pi.": "Links kept only on this cloud copy. They stay here even after syncing with the Pi.",
   "Apagar este link?": "Delete this link?",
-  "Nenhum link ainda.": "No links yet."
+  "Nenhum link ainda.": "No links yet.",
+  "Usuários da nuvem": "Cloud users",
+  "Usuário da nuvem criado.": "Cloud user created.",
+  "Remover este usuário?": "Remove this user?",
+  "(você)": "(you)",
+  "Nenhum usuário da nuvem ainda.": "No cloud users yet.",
+  "Usuários do Pi": "Pi users",
+  "Contas que existem só nesta cópia da nuvem. Permitem entrar aqui sem ter conta no Pi.": "Accounts that exist only on this cloud copy. They let you sign in here without a Pi account.",
+  "Vêm do Pi e não podem ser editados aqui.": "They come from the Pi and can't be edited here."
 }

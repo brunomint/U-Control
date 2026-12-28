@@ -78,6 +78,27 @@ def test_cria_link_completa_esquema_e_persiste(nuvem_client):
     assert 'https://exemplo.com' in pagina   # esquema completado
 
 
+def test_cria_usuario_da_nuvem_e_loga(nuvem_app, nuvem_client):
+    r = nuvem_client.post('/nuvem/usuarios', data={'username': 'equipe', 'password': 's3nha'})
+    assert r.status_code in (200, 302)
+    with nuvem_app.app_context():
+        from models_nuvem import UserNuvem
+        u = UserNuvem.query.filter_by(username='equipe').first()
+        assert u is not None and u.id >= 1_000_000   # id na faixa da nuvem
+    # cliente novo entra com as credenciais criadas só na nuvem
+    c = nuvem_app.test_client()
+    c.post('/login', data={'username': 'equipe', 'password': 's3nha'})
+    assert c.get('/dashboard').status_code == 200   # 302 -> login se não autenticou
+
+
+def test_usuario_da_nuvem_com_nome_do_pi_e_rejeitado(nuvem_app, nuvem_client):
+    # 'tester' já existe como usuário do Pi (fixture) — nome ambíguo barrado
+    nuvem_client.post('/nuvem/usuarios', data={'username': 'tester', 'password': 'x'})
+    with nuvem_app.app_context():
+        from models_nuvem import UserNuvem
+        assert UserNuvem.query.filter_by(username='tester').first() is None
+
+
 def test_guard_bloqueia_escrita_fora_da_area_nuvem(nuvem_client):
     # No modo espelho, todo POST fora da allowlist (login/logout/static e
     # blueprints da nuvem) é barrado com 403 — inclusive rota inexistente.

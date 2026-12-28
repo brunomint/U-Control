@@ -14,13 +14,35 @@ from display_log import load_display_log
 from extensions import db, login_manager
 from i18n import gettext as _
 from models import User
+import nuvem_local
 
 auth_bp = Blueprint('auth', __name__)
 
 
 @login_manager.user_loader
 def load_user(user_id):
-    return db.session.get(User, int(user_id))
+    uid = int(user_id)
+    # Cópia da nuvem: ids a partir de NUVEM_ID_BASE são usuários do 2º
+    # banco (UserNuvem); abaixo disso, usuários vindos do Pi (User).
+    if uid >= nuvem_local.NUVEM_ID_BASE and nuvem_local.modo_nuvem():
+        from models_nuvem import UserNuvem
+        return db.session.get(UserNuvem, uid)
+    return db.session.get(User, uid)
+
+
+def _autenticar(username, password):
+    """Devolve o usuário autenticado (User do Pi ou, na nuvem, UserNuvem) ou
+    None. Pi tem precedência; o usuário da nuvem só é consultado na cópia
+    da nuvem (onde o 2º banco existe)."""
+    user = User.query.filter_by(username=username).first()
+    if user and check_password_hash(user.password, password):
+        return user
+    if nuvem_local.modo_nuvem():
+        from models_nuvem import UserNuvem
+        cloud = UserNuvem.query.filter_by(username=username).first()
+        if cloud and check_password_hash(cloud.password, password):
+            return cloud
+    return None
 
 
 # Rate limiting de tentativas de login (em memória, reinicia a cada boot —
@@ -77,11 +99,11 @@ def login():
 
         username = request.form['username']
         password = request.form['password']
-        user = User.query.filter_by(username=username).first()
-        if user and check_password_hash(user.password, password):
+        autenticado = _autenticar(username, password)
+        if autenticado:
             _limpar_tentativas(ip_cliente)
             seguranca_log.registrar('login_ok', ip_cliente, usuario=username, aparelho=request.user_agent.string)
-            login_user(user)
+            login_user(autenticado)
             next_url = request.args.get('next') or request.form.get('next')
             from blueprints.lite import depois_do_login
             if next_url and next_url.startswith('/') and not next_url.startswith('//'):

@@ -11,12 +11,16 @@ as rotas nem existem.
 """
 from datetime import datetime
 
-from flask import Blueprint, redirect, render_template, request, url_for
-from flask_login import login_required
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required
+from sqlalchemy import func
+from werkzeug.security import generate_password_hash
 
 import nuvem_local
 from extensions import db
-from models_nuvem import AvisoNuvem, EventoNuvem, LinkNuvem, NotaNuvem
+from i18n import gettext as _
+from models import User
+from models_nuvem import AvisoNuvem, EventoNuvem, LinkNuvem, NotaNuvem, UserNuvem
 
 nuvem_bp = Blueprint('nuvem', __name__, url_prefix='/nuvem')
 nuvem_local.registrar_blueprint('nuvem')
@@ -151,3 +155,52 @@ def links_apagar(link_id):
         db.session.delete(link)
         db.session.commit()
     return redirect(url_for('nuvem.links'))
+
+
+# ── Usuários da nuvem ────────────────────────────────────────────────────
+
+@nuvem_bp.route('/usuarios')
+@login_required
+def usuarios():
+    nuvem = UserNuvem.query.order_by(UserNuvem.username).all()
+    # Usuários vindos do Pi aparecem só como referência (só-leitura aqui).
+    pi = User.query.order_by(User.username).all()
+    return render_template('nuvem_usuarios.html', usuarios_nuvem=nuvem, usuarios_pi=pi)
+
+
+@nuvem_bp.post('/usuarios')
+@login_required
+def usuarios_criar():
+    username = (request.form.get('username') or '').strip()
+    password = request.form.get('password') or ''
+    if not username or not password:
+        flash(_('Preencha usuário e senha.'), 'error')
+    elif (User.query.filter_by(username=username).first()
+          or UserNuvem.query.filter_by(username=username).first()):
+        # Nome repetido (no Pi ou na nuvem) tornaria o login ambíguo.
+        flash(_('Já existe um usuário com esse nome.'), 'error')
+    else:
+        # id a partir de NUVEM_ID_BASE, acima dos ids do Pi (ver auth.py).
+        maior = db.session.query(func.max(UserNuvem.id)).scalar() or 0
+        novo_id = max(maior, nuvem_local.NUVEM_ID_BASE - 1) + 1
+        db.session.add(UserNuvem(
+            id=novo_id, username=username,
+            password=generate_password_hash(password, method='pbkdf2:sha256')))
+        db.session.commit()
+        flash(_('Usuário da nuvem criado.'))
+    return redirect(url_for('nuvem.usuarios'))
+
+
+@nuvem_bp.post('/usuarios/<int:user_id>/apagar')
+@login_required
+def usuarios_apagar(user_id):
+    usuario = db.session.get(UserNuvem, user_id)
+    if usuario and usuario.id == current_user.id:
+        flash(_('Você não pode remover o próprio usuário.'), 'error')
+    elif usuario:
+        db.session.delete(usuario)
+        db.session.commit()
+        flash(_('Usuário removido com sucesso.'))
+    else:
+        flash(_('Usuário não encontrado.'), 'error')
+    return redirect(url_for('nuvem.usuarios'))

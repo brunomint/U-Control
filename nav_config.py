@@ -204,6 +204,10 @@ NAV_ITEMS = [
         "endpoint": "nuvem.links", "label": "Links da nuvem", "nav_label": "Links", "icon": "fa-link",
         "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
     },
+    {
+        "endpoint": "nuvem.usuarios", "label": "Usuários da nuvem", "nav_label": "Usuários", "icon": "fa-user-gear",
+        "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
+    },
 ]
 
 GROUP_LABELS = {
