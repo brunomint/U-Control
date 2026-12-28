@@ -15,6 +15,8 @@ import os
 
 from flask import request, jsonify
 
+import nuvem_local
+
 
 def modo_readonly():
     """True se o U-Control está rodando como espelho só-leitura."""
@@ -44,6 +46,10 @@ def aplicar_readonly(app):
     def _bloquear_escrita():
         if request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
             if request.endpoint in _LIBERADOS:
+                return None
+            # Área "Nuvem": dados criados só nesta cópia (2º banco, fora do
+            # sync do Pi) — ver nuvem_local.py. Escrita liberada.
+            if request.blueprint in nuvem_local.BLUEPRINTS_NUVEM:
                 return None
             if _quer_json():
                 return jsonify(ok=False, erro=_MSG), 403

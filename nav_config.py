@@ -35,6 +35,8 @@ item fica na barra (templates/_nav.html):
 continua sendo o usado no launcher e na página de Links.
 """
 
+from nuvem_local import modo_nuvem
+
 NAV_ITEMS = [
     # ── Principal (links sempre visíveis na barra) ───────────────────
     {
@@ -184,27 +186,38 @@ NAV_ITEMS = [
         "endpoint": "lite.inicio", "label": "Versão simples (aparelho antigo)", "icon": "fa-tablet-screen-button",
         "group": None, "login_required": False, "contexts": ["qr"],
     },
+
+    # ── Nuvem (só na cópia da nuvem; nuvem_only filtra fora do modo espelho) ──
+    {
+        "endpoint": "nuvem.avisos", "label": "Avisos da nuvem", "nav_label": "Avisos", "icon": "fa-bullhorn",
+        "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
+    },
 ]
 
 GROUP_LABELS = {
     "live": "Ao vivo",
     "principal": "Principal",
     "criar": "Criar",
+    "nuvem": "Nuvem",
     "sistema": "Sistema",
 }
 
-GROUP_ORDER = ["live", "principal", "criar", "sistema"]
+GROUP_ORDER = ["live", "principal", "criar", "nuvem", "sistema"]
 
 # Grupos que viram menu suspenso na barra; os outros ficam como links soltos.
-MENU_GROUPS = {"criar", "sistema"}
+MENU_GROUPS = {"criar", "sistema", "nuvem"}
 
 
 def items_for_context(context, logged_in):
     """Itens de um contexto ("nav"/"launcher"), respeitando login_required
     quando o visitante não está autenticado."""
+    nuvem = modo_nuvem()
     return [
         item for item in NAV_ITEMS
-        if context in item["contexts"] and (logged_in or not item["login_required"])
+        if context in item["contexts"]
+        and (logged_in or not item["login_required"])
+        # Itens "nuvem_only" (área da nuvem) só aparecem na cópia da nuvem.
+        and (nuvem or not item.get("nuvem_only"))
     ]
 
 

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% set app_theme = true %}
+
+{% block title %}{{ _('Avisos da nuvem') }} - U-Control{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+{% include "_nav.html" %}
+<main class="uc-page">
+    <div class="uc-page-head">
+        <div>
+            <h1>{{ _('Avisos da nuvem') }}</h1>
+            <div class="uc-page-sub">{{ _('Avisos guardados só nesta cópia da nuvem. Ficam aqui mesmo depois da sincronização com o Pi.') }}</div>
+        </div>
+    </div>
+
+    <form class="uc-card" method="post" action="{{ url_for('nuvem.avisos') }}" style="display:flex; gap:.5rem; align-items:flex-start;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="texto" maxlength="500" required
+               placeholder="{{ _('Escreva um aviso…') }}"
+               style="flex:1; padding:.6rem .8rem;" autocomplete="off">
+        <button type="submit" class="uc-btn uc-btn-primary"><i class="fas fa-plus"></i> {{ _('Adicionar') }}</button>
+    </form>
+
+    {% if itens %}
+    <div style="margin-top:1rem; display:flex; flex-direction:column; gap:.5rem;">
+        {% for item in itens %}
+        <article class="uc-card" style="display:flex; align-items:center; gap:1rem;">
+            <div style="flex:1;">
+                <div>{{ item.texto }}</div>
+                <div class="uc-page-sub">{{ item.criado_em.strftime('%d/%m/%Y %H:%M') }}</div>
+            </div>
+            <form method="post" action="{{ url_for('nuvem.avisos_apagar', aviso_id=item.id) }}"
+                  onsubmit="return confirm('{{ _('Apagar este aviso?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="uc-btn uc-btn-ghost uc-btn-sm" title="{{ _('Apagar') }}"><i class="fas fa-trash"></i></button>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="uc-page-sub" style="margin-top:1rem;">{{ _('Nenhum aviso ainda.') }}</p>
+    {% endif %}
+</main>
+{% endblock %}

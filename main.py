@@ -60,6 +60,9 @@ from blueprints.logo_igreja import logo_igreja_bp
 import blueprints.screen_share  # noqa: F401 — importado só pelo efeito colateral de registrar os handlers de socket
 from blueprints.lyrics import lyrics_bp
 from blueprints.display import display_bp
+
+import nuvem_local
+from blueprints.nuvem import nuvem_bp
 from nav_config import grouped_nav_items, items_for_context, qr_endpoints
 
 logger = logging.getLogger('ucontrol')
@@ -142,6 +145,12 @@ def create_app(config=None):
 
     app.secret_key = _load_or_create_secret_key(app)
     app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///users.db'  # Caminho para o banco de dados
+    # Cópia da nuvem: 2º banco (instance/nuvem.db) pros dados criados só
+    # aqui — o sync Pi->droplet nunca toca nele (ver nuvem_local.py). Só no
+    # modo espelho; no Pi/dev não existe. Posto antes do update de `config`
+    # pra que os testes possam sobrescrever o destino do bind.
+    if nuvem_local.modo_nuvem():
+        app.config['SQLALCHEMY_BINDS'] = {nuvem_local.NUVEM_BIND: 'sqlite:///nuvem.db'}
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['SESSION_COOKIE_NAME'] = 'session'
     app.config['SESSION_TYPE'] = 'filesystem'
@@ -195,7 +204,14 @@ def create_app(config=None):
             # Banco em memória dos testes: recriado do zero a cada processo,
             # não faz sentido versionar com migration. Fora de teste (dev ou
             # produção), o schema vem só de `flask db upgrade` (migrations/).
-            db.create_all()
+            # bind_key=None: só o banco principal — as tabelas da área da
+            # nuvem (bind 'nuvem') podem nem ter bind configurado aqui.
+            db.create_all(bind_key=None)
+        if nuvem_local.modo_nuvem():
+            # Cópia da nuvem: as tabelas da área da nuvem vivem só no 2º
+            # banco (bind 'nuvem'), fora das migrations do Pi — cria o que
+            # faltar. O banco principal (users.db) vem do sync do Pi.
+            db.create_all(bind_key=nuvem_local.NUVEM_BIND)
 
         # Hidrata o rótulo/texto salvos (countdown/ticker) do banco pro
         # estado em memória — precisa rodar aqui (depois de db.init_app(),
@@ -233,6 +249,9 @@ def create_app(config=None):
     app.register_blueprint(display_bp)
     app.register_blueprint(idioma_bp)
     app.register_blueprint(registro_tela_bp)
+    # Área "Nuvem": só existe na cópia da nuvem (espelho só-leitura).
+    if nuvem_local.modo_nuvem():
+        app.register_blueprint(nuvem_bp)
 
     def _versioned_static(filename):
         # ?v=<mtime> força o navegador a buscar a versão nova sempre que o
