@@ -18,3 +18,34 @@ class AvisoNuvem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     texto = db.Column(db.String(500), nullable=False)
     criado_em = db.Column(db.DateTime, nullable=False, default=db.func.now())
+
+
+class EventoNuvem(db.Model):
+    """Agenda/eventos criados só na nuvem."""
+    __bind_key__ = NUVEM_BIND
+    __tablename__ = 'evento_nuvem'
+    id = db.Column(db.Integer, primary_key=True)
+    titulo = db.Column(db.String(300), nullable=False)
+    quando = db.Column(db.Date, nullable=True)
+    descricao = db.Column(db.String(1000), nullable=True)
+    criado_em = db.Column(db.DateTime, nullable=False, default=db.func.now())
+
+
+class NotaNuvem(db.Model):
+    """Anotações livres guardadas só na nuvem."""
+    __bind_key__ = NUVEM_BIND
+    __tablename__ = 'nota_nuvem'
+    id = db.Column(db.Integer, primary_key=True)
+    titulo = db.Column(db.String(300), nullable=True)
+    texto = db.Column(db.Text, nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False, default=db.func.now())
+
+
+class LinkNuvem(db.Model):
+    """Links úteis guardados só na nuvem."""
+    __bind_key__ = NUVEM_BIND
+    __tablename__ = 'link_nuvem'
+    id = db.Column(db.Integer, primary_key=True)
+    nome = db.Column(db.String(200), nullable=False)
+    url = db.Column(db.String(1000), nullable=False)
+    criado_em = db.Column(db.DateTime, nullable=False, default=db.func.now())

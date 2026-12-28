@@ -53,6 +53,31 @@ def test_cria_aviso_na_nuvem_e_persiste(nuvem_client):
     assert 'Culto 19h' in pagina
 
 
+def test_cria_evento_na_agenda_e_persiste(nuvem_client):
+    r = nuvem_client.post('/nuvem/agenda', data={
+        'titulo': 'Ensaio geral', 'quando': '2026-12-31', 'descricao': 'às 20h'})
+    assert r.status_code in (200, 302)
+    pagina = nuvem_client.get('/nuvem/agenda').get_data(as_text=True)
+    assert 'Ensaio geral' in pagina
+    assert '31/12/2026' in pagina
+
+
+def test_cria_nota_e_persiste(nuvem_client):
+    r = nuvem_client.post('/nuvem/notas', data={'titulo': 'Lembrete', 'texto': 'trazer cabos'})
+    assert r.status_code in (200, 302)
+    pagina = nuvem_client.get('/nuvem/notas').get_data(as_text=True)
+    assert 'Lembrete' in pagina
+    assert 'trazer cabos' in pagina
+
+
+def test_cria_link_completa_esquema_e_persiste(nuvem_client):
+    r = nuvem_client.post('/nuvem/links', data={'nome': 'Site', 'url': 'exemplo.com'})
+    assert r.status_code in (200, 302)
+    pagina = nuvem_client.get('/nuvem/links').get_data(as_text=True)
+    assert 'Site' in pagina
+    assert 'https://exemplo.com' in pagina   # esquema completado
+
+
 def test_guard_bloqueia_escrita_fora_da_area_nuvem(nuvem_client):
     # No modo espelho, todo POST fora da allowlist (login/logout/static e
     # blueprints da nuvem) é barrado com 403 — inclusive rota inexistente.

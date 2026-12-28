@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set app_theme = true %}
+
+{% block title %}{{ _('Anotações da nuvem') }} - U-Control{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+{% include "_nav.html" %}
+<main class="uc-page">
+    <div class="uc-page-head">
+        <div>
+            <h1>{{ _('Anotações da nuvem') }}</h1>
+            <div class="uc-page-sub">{{ _('Anotações guardadas só nesta cópia da nuvem. Ficam aqui mesmo depois da sincronização com o Pi.') }}</div>
+        </div>
+    </div>
+
+    <form class="uc-card" method="post" action="{{ url_for('nuvem.notas') }}" style="display:flex; flex-direction:column; gap:.5rem;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="titulo" maxlength="300"
+               placeholder="{{ _('Título (opcional)') }}"
+               style="padding:.6rem .8rem;" autocomplete="off">
+        <textarea name="texto" rows="3" required
+                  placeholder="{{ _('Escreva uma anotação…') }}"
+                  style="padding:.6rem .8rem; resize:vertical;"></textarea>
+        <div><button type="submit" class="uc-btn uc-btn-primary"><i class="fas fa-plus"></i> {{ _('Adicionar') }}</button></div>
+    </form>
+
+    {% if itens %}
+    <div style="margin-top:1rem; display:flex; flex-direction:column; gap:.5rem;">
+        {% for item in itens %}
+        <article class="uc-card" style="display:flex; align-items:flex-start; gap:1rem;">
+            <div style="flex:1;">
+                {% if item.titulo %}<div><strong>{{ item.titulo }}</strong></div>{% endif %}
+                <div style="white-space:pre-wrap;">{{ item.texto }}</div>
+                <div class="uc-page-sub">{{ item.criado_em.strftime('%d/%m/%Y %H:%M') }}</div>
+            </div>
+            <form method="post" action="{{ url_for('nuvem.notas_apagar', nota_id=item.id) }}"
+                  onsubmit="return confirm('{{ _('Apagar esta anotação?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="uc-btn uc-btn-ghost uc-btn-sm" title="{{ _('Apagar') }}"><i class="fas fa-trash"></i></button>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="uc-page-sub" style="margin-top:1rem;">{{ _('Nenhuma anotação ainda.') }}</p>
+    {% endif %}
+</main>
+{% endblock %}

@@ -192,6 +192,18 @@ NAV_ITEMS = [
         "endpoint": "nuvem.avisos", "label": "Avisos da nuvem", "nav_label": "Avisos", "icon": "fa-bullhorn",
         "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
     },
+    {
+        "endpoint": "nuvem.agenda", "label": "Agenda da nuvem", "nav_label": "Agenda", "icon": "fa-calendar-days",
+        "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
+    },
+    {
+        "endpoint": "nuvem.notas", "label": "Anotações da nuvem", "nav_label": "Anotações", "icon": "fa-note-sticky",
+        "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
+    },
+    {
+        "endpoint": "nuvem.links", "label": "Links da nuvem", "nav_label": "Links", "icon": "fa-link",
+        "group": "nuvem", "login_required": True, "contexts": ["nav"], "nuvem_only": True,
+    },
 ]
 
 GROUP_LABELS = {

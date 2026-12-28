@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set app_theme = true %}
+
+{% block title %}{{ _('Agenda da nuvem') }} - U-Control{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+{% include "_nav.html" %}
+<main class="uc-page">
+    <div class="uc-page-head">
+        <div>
+            <h1>{{ _('Agenda da nuvem') }}</h1>
+            <div class="uc-page-sub">{{ _('Eventos guardados só nesta cópia da nuvem. Ficam aqui mesmo depois da sincronização com o Pi.') }}</div>
+        </div>
+    </div>
+
+    <form class="uc-card" method="post" action="{{ url_for('nuvem.agenda') }}" style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-start;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="titulo" maxlength="300" required
+               placeholder="{{ _('Título do evento') }}"
+               style="flex:2 1 14rem; padding:.6rem .8rem;" autocomplete="off">
+        <input type="date" name="quando" style="flex:0 0 auto; padding:.6rem .8rem;">
+        <input type="text" name="descricao" maxlength="1000"
+               placeholder="{{ _('Descrição (opcional)') }}"
+               style="flex:3 1 14rem; padding:.6rem .8rem;" autocomplete="off">
+        <button type="submit" class="uc-btn uc-btn-primary"><i class="fas fa-plus"></i> {{ _('Adicionar') }}</button>
+    </form>
+
+    {% if itens %}
+    <div style="margin-top:1rem; display:flex; flex-direction:column; gap:.5rem;">
+        {% for item in itens %}
+        <article class="uc-card" style="display:flex; align-items:center; gap:1rem;">
+            <div style="flex:1;">
+                <div><strong>{{ item.titulo }}</strong>{% if item.quando %} — {{ item.quando.strftime('%d/%m/%Y') }}{% endif %}</div>
+                {% if item.descricao %}<div class="uc-page-sub">{{ item.descricao }}</div>{% endif %}
+            </div>
+            <form method="post" action="{{ url_for('nuvem.agenda_apagar', evento_id=item.id) }}"
+                  onsubmit="return confirm('{{ _('Apagar este evento?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="uc-btn uc-btn-ghost uc-btn-sm" title="{{ _('Apagar') }}"><i class="fas fa-trash"></i></button>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="uc-page-sub" style="margin-top:1rem;">{{ _('Nenhum evento ainda.') }}</p>
+    {% endif %}
+</main>
+{% endblock %}

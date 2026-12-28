@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% set app_theme = true %}
+
+{% block title %}{{ _('Links da nuvem') }} - U-Control{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+{% include "_nav.html" %}
+<main class="uc-page">
+    <div class="uc-page-head">
+        <div>
+            <h1>{{ _('Links da nuvem') }}</h1>
+            <div class="uc-page-sub">{{ _('Links guardados só nesta cópia da nuvem. Ficam aqui mesmo depois da sincronização com o Pi.') }}</div>
+        </div>
+    </div>
+
+    <form class="uc-card" method="post" action="{{ url_for('nuvem.links') }}" style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:flex-start;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="nome" maxlength="200" required
+               placeholder="{{ _('Nome') }}"
+               style="flex:1 1 10rem; padding:.6rem .8rem;" autocomplete="off">
+        <input type="text" name="url" maxlength="1000" required
+               placeholder="{{ _('Endereço (URL)') }}"
+               style="flex:2 1 16rem; padding:.6rem .8rem;" autocomplete="off">
+        <button type="submit" class="uc-btn uc-btn-primary"><i class="fas fa-plus"></i> {{ _('Adicionar') }}</button>
+    </form>
+
+    {% if itens %}
+    <div style="margin-top:1rem; display:flex; flex-direction:column; gap:.5rem;">
+        {% for item in itens %}
+        <article class="uc-card" style="display:flex; align-items:center; gap:1rem;">
+            <div style="flex:1;">
+                <div><strong>{{ item.nome }}</strong></div>
+                <a class="uc-mono" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.url }}</a>
+            </div>
+            <form method="post" action="{{ url_for('nuvem.links_apagar', link_id=item.id) }}"
+                  onsubmit="return confirm('{{ _('Apagar este link?') }}');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="uc-btn uc-btn-ghost uc-btn-sm" title="{{ _('Apagar') }}"><i class="fas fa-trash"></i></button>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="uc-page-sub" style="margin-top:1rem;">{{ _('Nenhum link ainda.') }}</p>
+    {% endif %}
+</main>
+{% endblock %}

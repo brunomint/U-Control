@@ -9,12 +9,14 @@ Este blueprint é registrado só no modo espelho (main.py, quando
 via `nuvem_local.registrar_blueprint('nuvem')`. Fora da nuvem (Pi, dev)
 as rotas nem existem.
 """
+from datetime import datetime
+
 from flask import Blueprint, redirect, render_template, request, url_for
 from flask_login import login_required
 
 import nuvem_local
 from extensions import db
-from models_nuvem import AvisoNuvem
+from models_nuvem import AvisoNuvem, EventoNuvem, LinkNuvem, NotaNuvem
 
 nuvem_bp = Blueprint('nuvem', __name__, url_prefix='/nuvem')
 nuvem_local.registrar_blueprint('nuvem')
@@ -47,3 +49,105 @@ def avisos_apagar(aviso_id):
         db.session.delete(aviso)
         db.session.commit()
     return redirect(url_for('nuvem.avisos'))
+
+
+# ── Agenda / eventos ─────────────────────────────────────────────────────
+
+@nuvem_bp.route('/agenda')
+@login_required
+def agenda():
+    itens = EventoNuvem.query.order_by(
+        EventoNuvem.quando.is_(None), EventoNuvem.quando.asc(),
+        EventoNuvem.criado_em.desc()).all()
+    return render_template('nuvem_agenda.html', itens=itens)
+
+
+@nuvem_bp.post('/agenda')
+@login_required
+def agenda_criar():
+    titulo = (request.form.get('titulo') or '').strip()
+    descricao = (request.form.get('descricao') or '').strip()
+    quando = None
+    data_txt = (request.form.get('quando') or '').strip()
+    if data_txt:
+        try:
+            quando = datetime.strptime(data_txt, '%Y-%m-%d').date()
+        except ValueError:
+            quando = None
+    if titulo:
+        db.session.add(EventoNuvem(
+            titulo=titulo[:300], quando=quando, descricao=descricao[:1000] or None))
+        db.session.commit()
+    return redirect(url_for('nuvem.agenda'))
+
+
+@nuvem_bp.post('/agenda/<int:evento_id>/apagar')
+@login_required
+def agenda_apagar(evento_id):
+    evento = db.session.get(EventoNuvem, evento_id)
+    if evento:
+        db.session.delete(evento)
+        db.session.commit()
+    return redirect(url_for('nuvem.agenda'))
+
+
+# ── Anotações / notas ────────────────────────────────────────────────────
+
+@nuvem_bp.route('/notas')
+@login_required
+def notas():
+    itens = NotaNuvem.query.order_by(NotaNuvem.criado_em.desc()).all()
+    return render_template('nuvem_notas.html', itens=itens)
+
+
+@nuvem_bp.post('/notas')
+@login_required
+def notas_criar():
+    titulo = (request.form.get('titulo') or '').strip()
+    texto = (request.form.get('texto') or '').strip()
+    if texto:
+        db.session.add(NotaNuvem(titulo=titulo[:300] or None, texto=texto))
+        db.session.commit()
+    return redirect(url_for('nuvem.notas'))
+
+
+@nuvem_bp.post('/notas/<int:nota_id>/apagar')
+@login_required
+def notas_apagar(nota_id):
+    nota = db.session.get(NotaNuvem, nota_id)
+    if nota:
+        db.session.delete(nota)
+        db.session.commit()
+    return redirect(url_for('nuvem.notas'))
+
+
+# ── Links úteis ──────────────────────────────────────────────────────────
+
+@nuvem_bp.route('/links')
+@login_required
+def links():
+    itens = LinkNuvem.query.order_by(LinkNuvem.criado_em.desc()).all()
+    return render_template('nuvem_links.html', itens=itens)
+
+
+@nuvem_bp.post('/links')
+@login_required
+def links_criar():
+    nome = (request.form.get('nome') or '').strip()
+    url = (request.form.get('url') or '').strip()
+    if url and not url.startswith(('http://', 'https://')):
+        url = 'https://' + url
+    if nome and url:
+        db.session.add(LinkNuvem(nome=nome[:200], url=url[:1000]))
+        db.session.commit()
+    return redirect(url_for('nuvem.links'))
+
+
+@nuvem_bp.post('/links/<int:link_id>/apagar')
+@login_required
+def links_apagar(link_id):
+    link = db.session.get(LinkNuvem, link_id)
+    if link:
+        db.session.delete(link)
+        db.session.commit()
+    return redirect(url_for('nuvem.links'))
