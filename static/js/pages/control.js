@@ -455,7 +455,7 @@ function startNewYearCountdown() {
     socket.emit('start_countdown', {
         duration_seconds: total,
         label: label,
-        final_text: '🎉 ' + _t('Feliz Ano Novo, {year}!', { year: ano }) + ' 🎉',
+        final_text: '🎉 ' + _t('Feliz {year}', { year: ano }) + ' 🎉',
     });
 }
 
