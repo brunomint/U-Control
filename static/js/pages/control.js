@@ -439,6 +439,26 @@ function resetCountdown() {
     socket.emit('reset_countdown', {});
 }
 
+// Virada de ano: num clique, calcula os segundos até a próxima meia-noite,
+// joga a tela no telão e inicia a contagem já no "modo virada" (o final_text
+// faz a tela comemorar no zero). O ano é o da meia-noite alvo — serve sempre.
+function startNewYearCountdown() {
+    const agora = new Date();
+    const alvo = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1, 0, 0, 0, 0);
+    const total = Math.round((alvo - agora) / 1000);
+    if (total <= 0) return;
+    const ano = alvo.getFullYear();
+    const label = document.getElementById('countdownLabel').value.trim() || _t('Faltam para {year}', { year: ano });
+    _countdownPaused = false;
+    document.getElementById('btnCountdownPause').textContent = _t('⏸ Pausar');
+    socket.emit('show_image', { image_url: '/countdown' });
+    socket.emit('start_countdown', {
+        duration_seconds: total,
+        label: label,
+        final_text: '🎉 ' + _t('Feliz Ano Novo, {year}!', { year: ano }) + ' 🎉',
+    });
+}
+
 // Funções para Bíblia
 function showBibleInIframe() {
     const iframe1 = document.getElementById('iframe1');

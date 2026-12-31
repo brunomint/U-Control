@@ -85,6 +85,23 @@ def test_start_countdown_broadcasts_and_updates_state(app):
     socket_client.disconnect()
 
 
+def test_countdown_final_text_marks_celebration_mode_and_reset_clears_it(app):
+    """A virada de ano manda um final_text; a tela usa isso pra comemorar no
+    zero em vez do 00:00 vermelho. Sem final_text é o cronômetro comum."""
+    cliente = _operator_socket(app)
+    cliente.emit("start_countdown", {"duration_seconds": 7200,
+                                     "label": "Faltam para 2027",
+                                     "final_text": "Feliz Ano Novo, 2027!"})
+    started = [m for m in cliente.get_received() if m["name"] == "countdown_start"]
+    assert started and started[0]["args"][0]["final_text"] == "Feliz Ano Novo, 2027!"
+    assert app.test_client().get("/api/countdown/state").get_json()["final_text"] == "Feliz Ano Novo, 2027!"
+
+    cliente.emit("reset_countdown", {})
+    cliente.get_received()
+    assert app.test_client().get("/api/countdown/state").get_json()["final_text"] == ""
+    cliente.disconnect()
+
+
 def test_set_ticker_broadcasts_and_updates_state(app):
     # o aviso vai pra sala de cada tela (public/monitor/obs), não pra todo
     # mundo — a tela se identifica pra entrar na sala

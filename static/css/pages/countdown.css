@@ -32,3 +32,64 @@ body {
     from { opacity: 1; }
     to   { opacity: 0.3; }
 }
+
+/* ---- Modo virada de ano ---- */
+#timer.big-seconds {
+    font-size: 46vh;
+    line-height: 1;
+    letter-spacing: 0;
+    color: #ffd700;
+    text-shadow: 0 0 40px rgba(255, 215, 0, 0.6);
+    animation: tick-pop 1s ease-out infinite;
+}
+@keyframes tick-pop {
+    0%   { transform: scale(1.12); }
+    30%  { transform: scale(1); }
+    100% { transform: scale(1); }
+}
+#timer.celebrate {
+    font-size: clamp(48px, 9vw, 150px);
+    letter-spacing: 2px;
+    line-height: 1.15;
+    max-width: 92vw;
+    background: linear-gradient(90deg, #ffd700, #ff9e00, #ff4d6d, #ffd700);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 50px rgba(255, 215, 0, 0.35);
+    animation: shine 4s linear infinite, bounce-in 0.9s ease-out;
+}
+@keyframes shine {
+    from { background-position: 0% 50%; }
+    to   { background-position: 300% 50%; }
+}
+@keyframes bounce-in {
+    0%   { transform: scale(0.3); opacity: 0; }
+    60%  { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); }
+}
+
+/* Confete em CSS puro (sem dependência externa) */
+#confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+}
+.confetti-piece {
+    position: absolute;
+    top: -5vh;
+    width: 10px;
+    height: 16px;
+    border-radius: 2px;
+    opacity: 0.9;
+    animation-name: confetti-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+@keyframes confetti-fall {
+    0%   { transform: translateY(-10vh) rotate(0deg); }
+    100% { transform: translateY(110vh) rotate(720deg); }
+}

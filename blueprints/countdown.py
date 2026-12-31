@@ -44,6 +44,7 @@ _countdown_state = {
     'active': False,
     'paused': False,
     'label': '',
+    'final_text': '',
 }
 
 
@@ -81,6 +82,10 @@ def handle_start_countdown(data):
     if duration_ms <= 0:
         return
     label = str(data.get('label', '')).strip()
+    # final_text: quando presente, a tela entra em "modo virada" (formato com
+    # horas, segundos gigantes no último minuto e comemoração no zero em vez
+    # do 00:00 vermelho). Vazio = cronômetro comum, comportamento de sempre.
+    final_text = str(data.get('final_text', '')).strip()
     _countdown_state.update({
         'end_timestamp': (time.time() * 1000) + duration_ms,
         'duration_ms': duration_ms,
@@ -88,12 +93,14 @@ def handle_start_countdown(data):
         'active': True,
         'paused': False,
         'label': label,
+        'final_text': final_text,
     })
     _save_countdown_config({'label': label})
     emit('countdown_start', {
         'end_timestamp': _countdown_state['end_timestamp'],
         'duration_ms': duration_ms,
         'label': label,
+        'final_text': final_text,
     }, broadcast=True)
     import telao
     telao.broadcast_status()
@@ -135,6 +142,7 @@ def handle_reset_countdown(data):
         'end_timestamp': None,
         'paused_remaining': None,
         'label': '',
+        'final_text': '',
     })
     emit('countdown_reset', {}, broadcast=True)
     import telao
