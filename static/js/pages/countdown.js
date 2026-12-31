@@ -16,12 +16,17 @@ function render(ms) {
     const total = Math.max(0, ms);
     if (finalText) {
         if (total <= 60000) {
-            // último minuto: só o número dos segundos, gigante (10, 9, 8...)
+            // último minuto: só o número dos segundos, gigante (10, 9, 8...).
+            // Nos últimos 10s fica vermelho (classe last-ten).
+            timerEl.classList.remove('final-stretch');
             timerEl.classList.add('big-seconds');
+            timerEl.classList.toggle('last-ten', total <= 10000);
             timerEl.textContent = String(Math.ceil(total / 1000));
             return;
         }
-        timerEl.classList.remove('big-seconds');
+        timerEl.classList.remove('big-seconds', 'last-ten');
+        // últimos 15 min: número dourado com brilho (sinaliza a reta final)
+        timerEl.classList.toggle('final-stretch', total <= 900000);
         const h = Math.floor(total / 3600000);
         const m = Math.floor((total % 3600000) / 60000);
         const s = Math.floor((total % 60000) / 1000);
@@ -58,7 +63,7 @@ function clearConfetti() {
 
 function celebrate() {
     labelEl.textContent = '';
-    timerEl.classList.remove('finished', 'big-seconds');
+    timerEl.classList.remove('finished', 'big-seconds', 'last-ten', 'final-stretch');
     timerEl.classList.add('celebrate');
     timerEl.textContent = finalText;
     spawnConfetti();
@@ -80,7 +85,7 @@ function tick() {
 }
 
 function resetVisual() {
-    timerEl.classList.remove('finished', 'celebrate', 'big-seconds');
+    timerEl.classList.remove('finished', 'celebrate', 'big-seconds', 'last-ten', 'final-stretch');
     clearConfetti();
 }
 

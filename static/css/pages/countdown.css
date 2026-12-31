@@ -34,6 +34,13 @@ body {
 }
 
 /* ---- Modo virada de ano ---- */
+/* últimos 15 min: dourado com brilho suave (ainda MM:SS / H:MM:SS) */
+#timer.final-stretch {
+    color: #ffd700;
+    text-shadow: 0 0 25px rgba(255, 215, 0, 0.45);
+    transition: color 0.6s ease, text-shadow 0.6s ease;
+}
+/* último minuto: número gigante dourado pulsando */
 #timer.big-seconds {
     font-size: 46vh;
     line-height: 1;
@@ -45,6 +52,17 @@ body {
 @keyframes tick-pop {
     0%   { transform: scale(1.12); }
     30%  { transform: scale(1); }
+    100% { transform: scale(1); }
+}
+/* últimos 10 segundos: vermelho, pulsando mais forte */
+#timer.big-seconds.last-ten {
+    color: #ff3b3b;
+    text-shadow: 0 0 55px rgba(255, 59, 59, 0.75);
+    animation: tick-pop-strong 1s ease-out infinite;
+}
+@keyframes tick-pop-strong {
+    0%   { transform: scale(1.3); }
+    22%  { transform: scale(1); }
     100% { transform: scale(1); }
 }
 #timer.celebrate {
